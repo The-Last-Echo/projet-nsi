@@ -66,7 +66,7 @@ def check_new_pos(map, new_pos): #check what happens when the player touches a b
     elif tile == " G ":
         return "ennemy"
     elif tile == " P ":
-    	return "player"
+        return "player"
     elif tile == " E ":
         return "win"
 
@@ -82,11 +82,11 @@ def move_enemies(game_map): #move all enemies randomly or attack the player
 
         #check if an enemy sees the player
         if game_map[y][x-1] == " P ":
-           	return True
+            return True
         elif game_map[y][x+1] == " P ":
-           	return True
+            return True
         elif game_map[y-1][x] == " P ":
-           	return True
+            return True
         elif game_map[y+1][x] == " P ":
             return True
 
