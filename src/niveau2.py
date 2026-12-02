@@ -39,7 +39,7 @@ def get_enemy_positions(game_map): #find all enemy positions on the map
 
     for y in range(len(game_map)):
         for x in range(len(game_map[y])):
-            if game_map[y][x] == " E ":
+            if game_map[y][x] == " G ":
                 enemies.append((x, y))
 
     return enemies
@@ -63,11 +63,11 @@ def check_new_pos(map, new_pos): #check what happens when the player touches a b
 
     if tile == " . ":
         return "empty"
-    elif tile == " E ":
+    elif tile == " G ":
         return "ennemy"
     elif tile == " P ":
-    	return "player"
-    elif tile == " W ":
+        return "player"
+    elif tile == " E ":
         return "win"
 
     return "blocked"
@@ -82,11 +82,11 @@ def move_enemies(game_map): #move all enemies randomly or attack the player
 
         #check if an enemy sees the player
         if game_map[y][x-1] == " P ":
-           	return True
+            return True
         elif game_map[y][x+1] == " P ":
-           	return True
+            return True
         elif game_map[y-1][x] == " P ":
-           	return True
+            return True
         elif game_map[y+1][x] == " P ":
             return True
 
@@ -99,7 +99,7 @@ def move_enemies(game_map): #move all enemies randomly or attack the player
         #move the enemy if the block is empty
         if check_new_pos(game_map, new_pos) == "empty":
             game_map[y][x] = " . "
-            game_map[new_pos[1]][new_pos[0]] = " E "
+            game_map[new_pos[1]][new_pos[0]] = " G "
 
     return False
 
@@ -132,6 +132,7 @@ def refresh(stdscr, game_map, status): #refresh the screen with the current map
 
 def game(stdscr):
     global game_map
+    global current_level
 
     player_pos = get_player_position(game_map)
 
@@ -158,7 +159,15 @@ def game(stdscr):
         elif key in [curses.KEY_LEFT, ord("q")]:
             direction = "left"
 
-        if direction:
+
+        if direction and current_level % 2 != 0:
+            time.sleep(0.2)
+            current_level += 1
+            game_map = levels.levels[current_level]
+            refresh(stdscr, game_map, status)
+
+
+        elif direction and current_level % 2 == 0:
 
             #move the player
             player_pos = get_player_position(game_map)
@@ -183,8 +192,15 @@ def game(stdscr):
             elif tile == "win":
                 status = "You won !"
                 refresh(stdscr, game_map, status)
-                time.sleep(1)
-                break
+                time.sleep(0.5)
+                current_level += 1
+                if current_level > levels.final_level:
+                    break
+                game_map = levels.levels[current_level]
+                status = ""
+                refresh(stdscr, game_map, status)
+                time.sleep(0.5)
+                continue
 
             refresh(stdscr, game_map, status)
             time.sleep(0.1) #time between player refresh and ennemy refresh
