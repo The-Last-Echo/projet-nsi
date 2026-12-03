@@ -1,1 +1,3 @@
-start ./game.py
+#!/bin/bash
+cd "$(dirname "$0")"
+python3 ./game.py
