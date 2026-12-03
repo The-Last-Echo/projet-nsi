@@ -31,15 +31,15 @@ def get_player_position(game_map): #find the player position on the map
         for x in range(len(game_map[y])):
             if game_map[y][x] == " P ":
                 return (x, y)
-    return None
+    return (0, 0)
 
 
-def get_enemy_positions(game_map): #find all enemy positions on the map
+def get_enemy_positions(game_map: list, ennemy_type: str) -> list: #find all enemy of the given type positions on the map
     enemies = []
 
     for y in range(len(game_map)):
         for x in range(len(game_map[y])):
-            if game_map[y][x] == " G ":
+            if game_map[y][x] == ennemy_type:
                 enemies.append((x, y))
 
     return enemies
@@ -73,21 +73,22 @@ def check_new_pos(map, new_pos): #check what happens when the player touches a b
     return "blocked"
 
 
-def move_enemies(game_map): #move all enemies randomly or attack the player
-    enemies = get_enemy_positions(game_map)
+def move_enemies(game_map: list) -> bool: #move all enemies
+    caught_player = move_guards(game_map)
+    caught_player = move_dogs(game_map)
 
-    for enemy_number in range(len(enemies)):
-        x = enemies[enemy_number][0]
-        y = enemies[enemy_number][1]
+    return caught_player
+
+
+def move_guards(game_map: list) -> bool: #move all guards randomly or attack the player
+    guards = get_enemy_positions(game_map, " G ")
+
+    for guard_number in range(len(guards)):
+        x = guards[guard_number][0]
+        y = guards[guard_number][1]
 
         #check if an enemy sees the player
-        if game_map[y][x-1] == " P ":
-            return True
-        elif game_map[y][x+1] == " P ":
-            return True
-        elif game_map[y-1][x] == " P ":
-            return True
-        elif game_map[y+1][x] == " P ":
+        if game_map[y][x-1] == " P " or game_map[y][x+1] == " P " or game_map[y-1][x] == " P " or game_map[y+1][x] == " P ":
             return True
 
         #choose a random direction
@@ -104,6 +105,45 @@ def move_enemies(game_map): #move all enemies randomly or attack the player
     return False
 
 
+def move_dogs(game_map: list) -> bool: #move al dogs towards the player or attack
+    dogs = get_enemy_positions(game_map, " D ")
+    target_zone_size = 2
+
+    for dog_number in range(len(dogs)):
+        x = dogs[dog_number][0]
+        y = dogs[dog_number][1]
+
+        #check if an enemy sees the player
+        if game_map[y][x-1] == " P " or game_map[y][x+1] == " P " or game_map[y-1][x] == " P " or game_map[y+1][x] == " P ":
+            return True
+
+        #get the target position at a random spot around the player
+        player_pos = get_player_position(game_map)
+        target_pos_x = random.randint(player_pos[0] - target_zone_size, player_pos[0] + target_zone_size)
+        target_pos_y = random.randint(player_pos[1] - target_zone_size, player_pos[1] + target_zone_size)
+
+        #chooses the shortest route
+        if abs(x - target_pos_x) >= abs(y - target_pos_y): #checks if the target position is closer horizontaly or verticaly
+            if target_pos_x > x: #checks if the target position is right or left
+                direction = "right"
+            else:
+                direction = "left"
+        else:
+            if target_pos_y > y: #checks if the target position is under or above
+                direction = "down"
+            else:
+                direction = "up"
+
+        new_pos = get_new_pos(game_map, x, y, direction)
+
+        #move the enemy if the block is empty
+        if check_new_pos(game_map, new_pos) == "empty":
+            game_map[y][x] = " . "
+            game_map[new_pos[1]][new_pos[0]] = " D "
+
+    return False
+
+
 def refresh(stdscr, game_map, status): #refresh the screen with the current map
     stdscr.clear()
 
@@ -112,9 +152,9 @@ def refresh(stdscr, game_map, status): #refresh the screen with the current map
     stdscr.addstr(0, 0, " # " * width)
 
     #display the statistics
-    enemies = get_enemy_positions(game_map)
+    enemies = get_enemy_positions(game_map, " G ") #only counts guards, to be changed
     stats = " # Level: " + str(current_level)
-    stats += " | Enemies: " + str(len(enemies))
+    stats += " | Enemies: " + str(len(enemies)) # do we realy need to count ennemies ?
     stats += " | " + status
     stdscr.addstr(1, 0, stats)
 
@@ -184,17 +224,17 @@ def game(stdscr):
                 status = ""
 
             elif tile == "ennemy":
-                status = "You touched an enemy !"
+                status = "Caught !"
                 refresh(stdscr, game_map, status)
                 time.sleep(1)
                 break
 
             elif tile == "win":
-                status = "You won !"
+                status = "Getting closer ..."
                 refresh(stdscr, game_map, status)
                 time.sleep(0.5)
                 current_level += 1
-                if current_level > levels.final_level:
+                if current_level > len(levels.levels):
                     break
                 game_map = levels.levels[current_level]
                 status = ""
@@ -206,10 +246,10 @@ def game(stdscr):
             time.sleep(0.1) #time between player refresh and ennemy refresh
 
             #move enemies after the player moves
-            game_over = move_enemies(game_map)
+            attacked = move_enemies(game_map)
 
-            if game_over:
-                status = "An enemy attacks you !"
+            if attacked:
+                status = "Caught !"
                 refresh(stdscr, game_map, status)
                 time.sleep(1)
                 break
