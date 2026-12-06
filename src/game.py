@@ -1,14 +1,17 @@
+from copy import deepcopy
 import curses
+from decimal import ROUND_UP
 import time
 import random
 import csv
-
+from cgitb import small
+import numpy as np
 from numpy.ma.core import true_divide
 import levels
 
 
 current_level = 1
-game_map: list[list[str]] = levels.levels[current_level]
+game_map = deepcopy(levels.levels[current_level])
 frames_between_shots: int = 4
 frames_before_next_shot: int = frames_between_shots
 
@@ -66,7 +69,7 @@ def check_new_pos(map, new_pos)-> str: #check what happens when the player touch
 
     if tile == " . ":
         return "empty"
-    elif tile == " G ":
+    elif tile == " G " or tile == " D " or tile == " ^ " or tile == " > " or tile == " v " or tile == " < " or tile == " T " or tile == " t ":
         return "ennemy"
     elif tile == " P ":
         return "player"
@@ -78,10 +81,21 @@ def check_new_pos(map, new_pos)-> str: #check what happens when the player touch
 
 def move_enemies(game_map: list) -> bool: #move all enemies
     caught_player: bool = move_guards(game_map)
+    if caught_player:
+        return True
+
     caught_player = move_dogs(game_map)
+    if caught_player:
+        return True
+
     caught_player = move_projectiles(game_map) #the projectiles are moved before the turrets shoot so they dont move immediately after spawning
+    if caught_player:
+        return True
+
     if frames_before_next_shot == 0:
         caught_player = move_turrets(game_map)
+    if caught_player:
+        return True
 
     return caught_player
 
@@ -152,11 +166,12 @@ def move_dogs(game_map: list) -> bool: #move al dogs towards the player or attac
 
 def move_turrets(game_map: list[list[str]]) -> bool:
 
-    turrets: list[tuple[int, int]] = get_enemy_positions(game_map, ennemy_type=" T ")
+    big_turrets: list[tuple[int, int]] = get_enemy_positions(game_map, ennemy_type=" T ")
+    small_turrets: list[tuple[int, int]] = get_enemy_positions(game_map, ennemy_type=" t ")
 
-    for turret_number in range(len(turrets)):
-        x: int = turrets[turret_number][0]
-        y: int = turrets[turret_number][1]
+    for turret_number in range(len(big_turrets)):
+        x: int = big_turrets[turret_number][0]
+        y: int = big_turrets[turret_number][1]
 
         #check if an enemy sees the player
         if game_map[y][x-1] == " P " or game_map[y][x+1] == " P " or game_map[y-1][x] == " P " or game_map[y+1][x] == " P ":
@@ -177,6 +192,30 @@ def move_turrets(game_map: list[list[str]]) -> bool:
                     game_map[new_pos[1]][new_pos[0]] = " v "
                 elif direction == "left":
                     game_map[new_pos[1]][new_pos[0]] = " < "
+
+    for turret_number in range(len(small_turrets)):
+        x = small_turrets[turret_number][0]
+        y = small_turrets[turret_number][1]
+
+        #check if an enemy sees the player
+        if game_map[y][x-1] == " P " or game_map[y][x+1] == " P " or game_map[y-1][x] == " P " or game_map[y+1][x] == " P ":
+            return True
+
+        directions = ["up", "right", "down", "left"]
+        direction: str = random.choice(directions)
+
+        new_pos = get_new_pos(x, y, direction)
+
+        #shoot in each direction if the block is empty
+        if check_new_pos(game_map, new_pos) == "empty":
+            if direction == "up":
+                game_map[new_pos[1]][new_pos[0]] = " ^ "
+            elif direction == "right":
+                game_map[new_pos[1]][new_pos[0]] = " > "
+            elif direction == "down":
+                game_map[new_pos[1]][new_pos[0]] = " v "
+            elif direction == "left":
+                game_map[new_pos[1]][new_pos[0]] = " < "
 
     return False
 
@@ -260,7 +299,7 @@ def refresh(stdscr, game_map, status) -> None: #refresh the screen with the curr
 
     #display the statistics
     enemies: list[tuple[int, int]] = get_enemy_positions(game_map, ennemy_type=" G ") #only counts guards, to be changed
-    stats: str = " # Level: " + str(current_level)
+    stats: str = " # Level: " + str(int(np.ceil(current_level / 2)))
     stats += " | Enemies: " + str(len(enemies)) # do we realy need to count ennemies ?
     stats += " | " + status
     stdscr.addstr(1, 0, stats)
@@ -311,7 +350,7 @@ def game(stdscr) -> None:
         if direction and current_level % 2 != 0:
             time.sleep(0.2)
             current_level += 1
-            game_map = levels.levels[current_level]
+            game_map = deepcopy(levels.levels[current_level])
             refresh(stdscr, game_map, status)
 
 
@@ -339,19 +378,26 @@ def game(stdscr) -> None:
                 status = "Caught !"
                 refresh(stdscr, game_map, status)
                 time.sleep(1)
-                break
+
+                game_map = load_last_save()
+                current_level -= 1
 
             elif tile == "win":
+                frames_before_next_shot = frames_between_shots
                 status = "Getting closer ..."
                 refresh(stdscr, game_map, status)
                 time.sleep(0.5)
+
                 current_level += 1
                 if current_level > len(levels.levels):
                     break
-                game_map = levels.levels[current_level]
+                game_map = deepcopy(levels.levels[current_level])
                 status = ""
+                save(game_map)
+
                 refresh(stdscr, game_map, status)
                 time.sleep(0.5)
+
                 key = None
                 direction = None
                 continue
@@ -366,10 +412,11 @@ def game(stdscr) -> None:
                 status = "Caught !"
                 refresh(stdscr, game_map, status)
                 time.sleep(1)
-                break
+
+                game_map = load_last_save()
+                current_level -= 1
 
             refresh(stdscr, game_map, status)
-            save(game_map)
             time.sleep(0) #The minimum time before player can act again (in seconds)
 
 
