@@ -1,6 +1,5 @@
 from copy import deepcopy
 import curses
-from decimal import ROUND_UP
 import time
 import random
 import csv
@@ -8,6 +7,7 @@ from cgitb import small
 import numpy as np
 from numpy.ma.core import true_divide
 import levels
+import menus
 
 
 current_level = 1
@@ -326,14 +326,42 @@ def game(stdscr) -> None:
     stdscr.keypad(True)
     stdscr.timeout(100)
 
+    save(game_map)
+
+    main_menu = menus.main_menu(stdscr)
+
     status: str = ""
     refresh(stdscr, game_map, status)
 
     while True:
-        key = stdscr.getch()
+
+        if main_menu == "Continue":
+            game_map = load_last_save()
+            main_menu = "" # reset variable main_menu so if statement doesn't triger again
+            for level in levels.levels:
+                if levels.levels[level] == game_map:
+                    current_level = level # find what level was loaded
+            status = ""
+            refresh(stdscr, game_map, status)
+
+
+        elif main_menu == "New game":
+            current_level = 1
+            game_map = deepcopy(levels.levels[current_level])
+            main_menu = "" # reset variable main_menu so if statement doesn't triger again
+            status = ""
+            refresh(stdscr, game_map, status)
+
+        elif main_menu == "Quit":
+            break
+
+        if main_menu == "":
+            key = stdscr.getch()
+        else:
+            key = None
 
         if key == 27: #key code for escape
-            break
+            main_menu = menus.main_menu(stdscr)
 
         direction = None
 
@@ -390,7 +418,9 @@ def game(stdscr) -> None:
 
                 current_level += 1
                 if current_level > len(levels.levels):
-                    break
+                    main_menu = menus.main_menu(stdscr)
+                    continue
+
                 game_map = deepcopy(levels.levels[current_level])
                 status = ""
                 save(game_map)
