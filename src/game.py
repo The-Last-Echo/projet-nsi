@@ -1,11 +1,10 @@
-from copy import deepcopy
+from copy import deepcopy  # noqa: I001
 import curses
 import time
 import random
 import csv
-from cgitb import small
 import numpy as np
-from numpy.ma.core import true_divide
+
 import levels
 import menus
 
@@ -28,7 +27,7 @@ def load_last_save() -> list[list[str]]:
 		reader = csv.reader(csvfile)
 		map: list = []
 		for row in reader:
-			map.append(row)
+			map.append(list(row))
 		return map
 
 
@@ -297,11 +296,30 @@ def refresh(stdscr, game_map, status) -> None: #refresh the screen with the curr
     width: int = len(game_map[0])
     stdscr.addstr(0, 0, " # " * width)
 
-    #display the statistics
+    #get all ennemy types
     enemies: list[tuple[int, int]] = get_enemy_positions(game_map, ennemy_type=" G ") #only counts guards, to be changed
-    stats: str = " # Level: " + str(int(np.ceil(current_level / 2)))
-    stats += " | Enemies: " + str(len(enemies)) # do we realy need to count ennemies ?
-    stats += " | " + status
+    enemies += get_enemy_positions(game_map, ennemy_type=" D ")
+    enemies += get_enemy_positions(game_map, ennemy_type=" T ")
+    enemies += get_enemy_positions(game_map, ennemy_type=" t ")
+
+    #get all projectiles
+    projectiles: list[tuple[int, int]] = get_enemy_positions(game_map, ennemy_type=" ^ ")
+    projectiles += get_enemy_positions(game_map, ennemy_type=" > ")
+    projectiles += get_enemy_positions(game_map, ennemy_type=" v ")
+    projectiles += get_enemy_positions(game_map, ennemy_type=" < ")
+
+    #display the statistics
+    stats: str = " # Level: " + str(int(np.ceil(current_level / 2))) #odd and even levels go by pairs (lvl 1 and lvl 2 count as one level)
+
+    if enemies != [] and current_level % 2 == 0: #only show if ennemies are present and the level is an even number (not a text level)
+        stats += " | Enemies: " + str(len(enemies))
+
+    if projectiles != [] and current_level % 2 == 0: #only show if projectiles are present on the map and the level is an even number (not a text level)
+        stats += " | Projectiles: " + str(len(projectiles))
+
+    if status != "": #only show if there is a specific status to show
+        stats += " | " + status
+
     stdscr.addstr(1, 0, stats)
 
     #display the map
@@ -344,7 +362,6 @@ def game(stdscr) -> None:
             status = ""
             refresh(stdscr, game_map, status)
 
-
         elif main_menu == "New game":
             current_level = 1
             game_map = deepcopy(levels.levels[current_level])
@@ -352,9 +369,23 @@ def game(stdscr) -> None:
             status = ""
             refresh(stdscr, game_map, status)
 
+        elif main_menu == "Choose Level":
+            current_level = menus.level_chooser(stdscr, levels.levels) * 2 - 1 #level_chooser() only shows half the levels (odd numbered levels) so we multilply the chosen level by 2 to get the actual level and do -1 to get the text level
+            game_map = deepcopy(levels.levels[current_level])
+            main_menu = ""
+            status = ""
+            refresh(stdscr, game_map, status)
+
+        elif main_menu == "Controls":
+            menus.controls(stdscr)
+            main_menu = ""
+            status = ""
+            refresh(stdscr, game_map, status)
+
         elif main_menu == "Quit":
             break
 
+        curses.flushinp()
         if main_menu == "":
             key = stdscr.getch()
         else:
@@ -375,7 +406,7 @@ def game(stdscr) -> None:
             direction = "left"
 
 
-        if direction and current_level % 2 != 0:
+        if direction and current_level % 2 != 0 or key == 10 and current_level % 2 != 0:
             time.sleep(0.2)
             current_level += 1
             game_map = deepcopy(levels.levels[current_level])
