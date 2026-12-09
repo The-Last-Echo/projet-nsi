@@ -1,3 +1,4 @@
+from copy import deepcopy
 import curses
 import time
 import random
@@ -5,6 +6,7 @@ import csv
 
 from numpy.ma.core import true_divide
 import levels
+import menus
 
 
 current_level = 1
@@ -66,7 +68,7 @@ def check_new_pos(map, new_pos)-> str: #check what happens when the player touch
 
     if tile == " . ":
         return "empty"
-    elif tile == " G ":
+    elif tile == " G " or tile == " D " or tile == " ^ " or tile == " > " or tile == " v " or tile == " < " or tile == " T " or tile == " t ":
         return "ennemy"
     elif tile == " P ":
         return "player"
@@ -291,10 +293,34 @@ def game(stdscr) -> None:
     refresh(stdscr, game_map, status)
 
     while True:
-        key = stdscr.getch()
+
+        if main_menu == "Continue":
+            game_map = load_last_save()
+            main_menu = "" # reset variable main_menu so if statement doesn't triger again
+            for level in levels.levels:
+                if levels.levels[level] == game_map:
+                    current_level = level # find what level was loaded
+            status = ""
+            refresh(stdscr, game_map, status)
+
+
+        elif main_menu == "New game":
+            current_level = 1
+            game_map = deepcopy(levels.levels[current_level])
+            main_menu = "" # reset variable main_menu so if statement doesn't triger again
+            status = ""
+            refresh(stdscr, game_map, status)
+
+        elif main_menu == "Quit":
+            break
+
+        if main_menu == "":
+            key = stdscr.getch()
+        else:
+            key = None
 
         if key == 27: #key code for escape
-            break
+            main_menu = menus.main_menu(stdscr)
 
         direction = None
 
@@ -311,7 +337,7 @@ def game(stdscr) -> None:
         if direction and current_level % 2 != 0:
             time.sleep(0.2)
             current_level += 1
-            game_map = levels.levels[current_level]
+            game_map = deepcopy(levels.levels[current_level])
             refresh(stdscr, game_map, status)
 
 
@@ -339,17 +365,25 @@ def game(stdscr) -> None:
                 status = "Caught !"
                 refresh(stdscr, game_map, status)
                 time.sleep(1)
-                break
+
+                game_map = load_last_save()
+                current_level -= 1
 
             elif tile == "win":
+                frames_before_next_shot = frames_between_shots
                 status = "Getting closer ..."
                 refresh(stdscr, game_map, status)
                 time.sleep(0.5)
+
                 current_level += 1
                 if current_level > len(levels.levels):
-                    break
-                game_map = levels.levels[current_level]
+                    main_menu = menus.main_menu(stdscr)
+                    continue
+
+                game_map = deepcopy(levels.levels[current_level])
                 status = ""
+                save(game_map)
+
                 refresh(stdscr, game_map, status)
                 time.sleep(0.5)
                 key = None
@@ -366,10 +400,11 @@ def game(stdscr) -> None:
                 status = "Caught !"
                 refresh(stdscr, game_map, status)
                 time.sleep(1)
-                break
+
+                game_map = load_last_save()
+                current_level -= 1
 
             refresh(stdscr, game_map, status)
-            save(game_map)
             time.sleep(0) #The minimum time before player can act again (in seconds)
 
 
