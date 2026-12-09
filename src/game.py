@@ -355,6 +355,7 @@ def game(stdscr) -> None:
         elif main_menu == "Quit":
             break
 
+		curses.flushinp()
         if main_menu == "":
             key = stdscr.getch()
         else:
