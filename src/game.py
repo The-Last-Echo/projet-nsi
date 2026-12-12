@@ -354,10 +354,10 @@ def game(stdscr) -> None:
     stdscr.keypad(True)
     stdscr.timeout(100)
 
-    if load_last_save() != []:
+    try:
         game_map = load_last_save()
-
-    save(game_map)
+    except FileNotFoundError:
+        save(game_map)
 
     main_menu = menus.main_menu(stdscr)
 
