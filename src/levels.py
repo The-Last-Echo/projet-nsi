@@ -138,5 +138,7 @@ levels = {
     5: map_5,
     6: map_6,
     7: map_7,
-    8: map_8
+    8: map_8,
+    9: map_9,
+    10: map_10,
 }
