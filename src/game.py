@@ -39,6 +39,14 @@ def get_player_position(game_map) -> tuple[int, int]: #find the player position 
     return (0, 0)
 
 
+def get_portal_position(game_map) -> tuple[int, int]: #find the player position on the map
+    for y in range(len(game_map)):
+        for x in range(len(game_map[y])):
+            if game_map[y][x] == " O ":
+                return (x, y)
+    return (0, 0)
+
+
 def get_enemy_positions(game_map: list, ennemy_type: str) -> list[tuple[int, int]]: #find all enemy of the given type positions on the map
     enemies: list = []
 
@@ -72,6 +80,8 @@ def check_new_pos(map, new_pos)-> str: #check what happens when the player touch
         return "ennemy"
     elif tile == " P ":
         return "player"
+    elif tile == " O ":
+        return "portal"
     elif tile == " E ":
         return "win"
 
@@ -344,16 +354,21 @@ def game(stdscr) -> None:
     stdscr.keypad(True)
     stdscr.timeout(100)
 
+    if load_last_save() != []:
+        game_map = load_last_save()
+
     save(game_map)
 
     main_menu = menus.main_menu(stdscr)
 
+    no_save = False
     status: str = ""
     refresh(stdscr, game_map, status)
 
     while True:
 
         if main_menu == "Continue":
+            no_save = False
             game_map = load_last_save()
             main_menu = "" # reset variable main_menu so if statement doesn't triger again
             for level in levels.levels:
@@ -363,8 +378,10 @@ def game(stdscr) -> None:
             refresh(stdscr, game_map, status)
 
         elif main_menu == "New game":
+            no_save = False
             current_level = 1
             game_map = deepcopy(levels.levels[current_level])
+            save(game_map)
             main_menu = "" # reset variable main_menu so if statement doesn't triger again
             status = ""
             refresh(stdscr, game_map, status)
@@ -372,13 +389,14 @@ def game(stdscr) -> None:
         elif main_menu == "Choose Level":
             current_level = menus.level_chooser(stdscr, levels.levels) * 2 - 1 #level_chooser() only shows half the levels (odd numbered levels) so we multilply the chosen level by 2 to get the actual level and do -1 to get the text level
             game_map = deepcopy(levels.levels[current_level])
+            no_save: bool = True
             main_menu = ""
             status = ""
             refresh(stdscr, game_map, status)
 
         elif main_menu == "Controls":
             menus.controls(stdscr)
-            main_menu = ""
+            main_menu = menus.main_menu(stdscr)
             status = ""
             refresh(stdscr, game_map, status)
 
@@ -407,7 +425,10 @@ def game(stdscr) -> None:
 
 
         if direction and current_level % 2 != 0 or key == 10 and current_level % 2 != 0:
+            if no_save == False:
+                save(game_map)
             time.sleep(0.2)
+            frames_before_next_shot = frames_between_shots
             current_level += 1
             game_map = deepcopy(levels.levels[current_level])
             refresh(stdscr, game_map, status)
@@ -438,8 +459,16 @@ def game(stdscr) -> None:
                 refresh(stdscr, game_map, status)
                 time.sleep(1)
 
+                frames_before_next_shot = frames_between_shots
                 game_map = load_last_save()
                 current_level -= 1
+
+            elif tile == "portal":
+                game_map[player_pos_y][player_pos_x] = " . " #tile where player was becomes empty
+                game_map[new_pos[1]][new_pos[0]] = " . " #tile where portal was becomes empty
+                new_pos = get_portal_position(game_map)
+                game_map[new_pos[1]][new_pos[0]] = " P " #tile where other side of portal was becomes player
+                status = ""
 
             elif tile == "win":
                 frames_before_next_shot = frames_between_shots
@@ -447,14 +476,18 @@ def game(stdscr) -> None:
                 refresh(stdscr, game_map, status)
                 time.sleep(0.5)
 
-                current_level += 1
+                if no_save:
+                    main_menu = menus.main_menu(stdscr)
+                    continue
                 if current_level > len(levels.levels):
                     main_menu = menus.main_menu(stdscr)
                     continue
 
+                current_level += 1
                 game_map = deepcopy(levels.levels[current_level])
                 status = ""
-                save(game_map)
+                if no_save == False:
+                    save(game_map)
 
                 refresh(stdscr, game_map, status)
                 time.sleep(0.5)
@@ -476,6 +509,7 @@ def game(stdscr) -> None:
 
                 game_map = load_last_save()
                 current_level -= 1
+                frames_before_next_shot = frames_between_shots
 
             refresh(stdscr, game_map, status)
             time.sleep(0) #The minimum time before player can act again (in seconds)
