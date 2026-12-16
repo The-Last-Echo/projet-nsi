@@ -389,13 +389,14 @@ def game(stdscr) -> None:
         elif main_menu == "Choose Level":
             current_level = menus.level_chooser(stdscr, levels.levels) * 2 - 1 #level_chooser() only shows half the levels (odd numbered levels) so we multilply the chosen level by 2 to get the actual level and do -1 to get the text level
             game_map = deepcopy(levels.levels[current_level])
+            no_save: bool = True
             main_menu = ""
             status = ""
             refresh(stdscr, game_map, status)
 
         elif main_menu == "Controls":
             menus.controls(stdscr)
-            main_menu = ""
+            main_menu = menus.main_menu(stdscr)
             status = ""
             refresh(stdscr, game_map, status)
 
@@ -424,6 +425,8 @@ def game(stdscr) -> None:
 
 
         if direction and current_level % 2 != 0 or key == 10 and current_level % 2 != 0:
+            if no_save == False:
+                save(game_map)
             time.sleep(0.2)
             frames_before_next_shot = frames_between_shots
             current_level += 1
