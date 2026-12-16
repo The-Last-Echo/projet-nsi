@@ -13,6 +13,7 @@ current_level = 1
 game_map = deepcopy(levels.levels[current_level])
 frames_between_shots: int = 4
 frames_before_next_shot: int = frames_between_shots
+enemy_colors: dict[str, int] = {}
 
 
 def save(map: list)-> None:
@@ -56,6 +57,23 @@ def get_enemy_positions(game_map: list, ennemy_type: str) -> list[tuple[int, int
                 enemies.append((x, y))
 
     return enemies
+
+
+def init_enemy_colors() -> dict[str, int]:
+    if not curses.has_colors():
+        return {}
+
+    try:
+        curses.start_color()
+        curses.init_pair(1, curses.COLOR_RED, curses.COLOR_BLACK)
+        curses.init_pair(2, curses.COLOR_CYAN, curses.COLOR_BLACK)
+    except curses.error:
+        return {}
+
+    return {
+        " G ": curses.color_pair(1),
+        " D ": curses.color_pair(2),
+    }
 
 
 def get_new_pos(x, y, direction) -> tuple[int, int]: #return the block in the direction of the player
@@ -334,12 +352,10 @@ def refresh(stdscr, game_map, status) -> None: #refresh the screen with the curr
 
     #display the map
     for y in range(len(game_map)):
-        line: str = ""
-
         for x in range(len(game_map[y])):
-            line += game_map[y][x]
-
-        stdscr.addstr(y + 2, 0, line)
+            tile = game_map[y][x]
+            color = enemy_colors.get(tile, 0) if current_level % 2 == 0 else 0
+            stdscr.addstr(y + 2, x * 3, tile, color)
 
     stdscr.refresh()
 
@@ -353,6 +369,9 @@ def game(stdscr) -> None:
 
     stdscr.keypad(True)
     stdscr.timeout(100)
+
+    global enemy_colors
+    enemy_colors = init_enemy_colors()
 
     try:
         game_map = load_last_save()
