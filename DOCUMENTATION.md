@@ -14,7 +14,7 @@ Nous avons séparé le programme en plusieurs fichiers Python pour que le code s
 
 - `game.py` : gère le fonctionnement principal du jeu, les déplacements, les ennemis...
 - `levels.py` : contient les niveaux du jeu.
-- `menus.py` : s'occupe du menu.
+- `menus.py` : s'occupe des menus.
 
 ### Les niveaux
 
@@ -22,7 +22,7 @@ Nous avons choisi de représenter les niveaux sous forme de grilles en deux dime
 
 Chaque case représente un élément du jeu : un mur, un espace vide, un ennemi, le joueur ou une sortie.
 
-Pour connaître la position d'un élément, nous utilisons deux coordonnées `(x, y)` : une pour la colonne et une pour la ligne.
+Pour connaître la position d'un élément, nous utilisons deux coordonnées `(x, y)` : une pour la colonne (y) et une pour la ligne (x).
 
 ### Les déplacements et les collisions
 
@@ -31,7 +31,7 @@ Quand le joueur veut se déplacer, le programme vérifie la case vers laquelle i
 Selon ce qu'il y a sur cette case :
 - Il peut avancer si elle est libre.
 - Il peut être bloqué par un mur.
-- Il peut rencontrer un ennemi.
+- Il peut rencontrer un ennemi et recomencer le niveau par conséquent.
 - Il peut utiliser un portail.
 - Il peut terminer le niveau en atteignant la sortie.
 
@@ -39,7 +39,7 @@ Selon ce qu'il y a sur cette case :
 
 Nous avons créé plusieurs types d'ennemis.
 
-Certains se déplacent de manière aléatoire, alors que d'autres suivent le joueur. Il y a egalement des tourelles qui peuvent tirer des projectiles.
+Certains se déplacent de manière aléatoire (G), alors que d'autres suivent le joueur (D). Il y a egalement des tourelles qui peuvent tirer des projectiles (T et t).
 
 ### L'affichage et les sauvegardes
 
