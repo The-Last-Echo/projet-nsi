@@ -498,11 +498,12 @@ def game(stdscr) -> None:
                 if no_save:
                     main_menu = menus.main_menu(stdscr)
                     continue
+
+                current_level += 1
                 if current_level > len(levels.levels):
                     main_menu = menus.main_menu(stdscr)
                     continue
-
-                current_level += 1
+                
                 game_map = deepcopy(levels.levels[current_level])
                 status = ""
                 if no_save == False:
