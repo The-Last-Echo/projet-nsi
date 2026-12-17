@@ -66,13 +66,26 @@ def init_enemy_colors() -> dict[str, int]:
     try:
         curses.start_color()
         curses.init_pair(1, curses.COLOR_RED, curses.COLOR_BLACK)
-        curses.init_pair(2, curses.COLOR_CYAN, curses.COLOR_BLACK)
+        curses.init_pair(2, curses.COLOR_MAGENTA, curses.COLOR_BLACK)
+        curses.init_pair(3, curses.COLOR_GREEN, curses.COLOR_BLACK)
+        curses.init_pair(4, curses.COLOR_BLUE, curses.COLOR_BLACK)
+        curses.init_pair(5, curses.COLOR_CYAN, curses.COLOR_BLACK)
+        curses.init_pair(6, curses.COLOR_YELLOW, curses.COLOR_BLACK)
     except curses.error:
         return {}
 
     return {
         " G ": curses.color_pair(1),
         " D ": curses.color_pair(2),
+        " P ": curses.color_pair(3),
+        " E ": curses.color_pair(3),
+        " O ": curses.color_pair(3),
+        " T ": curses.color_pair(4),
+        " t ": curses.color_pair(5),
+        " ^ ": curses.color_pair(6),
+        " > ": curses.color_pair(6),
+        " v ": curses.color_pair(6),
+        " < ": curses.color_pair(6)
     }
 
 
@@ -503,7 +516,7 @@ def game(stdscr) -> None:
                 if current_level > len(levels.levels):
                     main_menu = menus.main_menu(stdscr)
                     continue
-                
+
                 game_map = deepcopy(levels.levels[current_level])
                 status = ""
                 if no_save == False:
