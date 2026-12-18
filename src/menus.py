@@ -20,6 +20,7 @@ def main_menu(stdscr) :
     stdscr.refresh()
     while True :
 
+        curses.flushinp()
         key = stdscr.getch()
 
         if key == 27:
@@ -74,6 +75,7 @@ def level_chooser(stdscr, levels: dict) -> int:
     stdscr.refresh()
     while True :
 
+        curses.flushinp()
         key = stdscr.getch()
 
         if key == 27:
@@ -133,6 +135,7 @@ def controls(stdscr) -> None:
 
     while True :
 
+        curses.flushinp()
         key = stdscr.getch()
 
         if key == 27 or key == 10:
